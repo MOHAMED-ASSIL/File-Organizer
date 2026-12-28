@@ -1,5 +1,6 @@
 # File Organizer
 
+[![CI](https://github.com/MOHAMED-ASSIL/File-Organizer/actions/workflows/ci.yml/badge.svg)](https://github.com/MOHAMED-ASSIL/File-Organizer/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -78,6 +79,12 @@ Options for `preview`, `organize` and `watch`:
 | `-d`, `--by-date` | Add `Year/Month` folders |
 | `-n`, `--no-duplicates` | Don't look for duplicates |
 | `-f`, `--force` | Allow risky folders such as your home folder or a drive root |
+
+`organize` also accepts `-y` (don't ask), and `watch` accepts `-i <seconds>` (time between checks, 5 by
+default).
+
+Files that are open in another program may be locked. They stay where they are, and `organize` and
+`undo` list them. Close the file and run the command again to finish.
 
 Example:
 
@@ -176,7 +183,9 @@ python scripts/test_drive.py           # try it on a copy of a real folder, with
 The tests run automatically on Windows, macOS and Linux (Python 3.10 to 3.13) through GitHub
 Actions.
 
-Speed: about 3,500 files per second to plan and 2,000 per second to move, on an ordinary laptop.
+Speed: roughly 2,000 files per second to plan and 1,300 per second to move, measured on a Windows
+laptop with `scripts/benchmark.py`. The first scan of brand-new files can be much slower because of
+antivirus checks.
 
 ## Limitations
 
