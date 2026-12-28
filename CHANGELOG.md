@@ -18,6 +18,7 @@ All notable changes to this project are listed here.
   USB stick that someone else prepared.
 - Fixed: sub-folder mode no longer splits up apps (a program with its libraries, or a macOS `.app`).
 - Fixed: a saved web page and its folder stay together.
+- Fixed: `scripts/test_drive.py` no longer deletes an existing test copy or overwrites an old report.
 - Fixed: a damaged history file no longer stops `fo undo` and `fo history` from working.
 
 ## 1.0.0
