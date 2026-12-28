@@ -81,6 +81,22 @@ class Undo(TempFolder):
         self.assertFalse((self.root / "Documents").exists())
         self.assertIsNone(undo(self.root).run)
 
+    def test_undo_never_touches_files_outside_the_folder(self):
+        self.make("a.pdf", PDF)
+        organize(self.root)
+        run = list_runs(self.root)[0]
+        moves, before = run.moves, self.files()
+        outside = self.root.parent / "private.txt"
+        outside.write_bytes(b"private")
+        for path in ("../private.txt", "Documents/../../private.txt", str(outside)):
+            for bad_move in ({"from": "stolen.txt", "to": path}, {"from": path, "to": "Documents/PDF/a.pdf"}):
+                with self.subTest(bad_move):
+                    run.moves = [*moves, bad_move]
+                    run.save()
+                    with self.assertRaisesRegex(ValueError, "outside this folder"):
+                        undo(self.root)
+                    self.assertEqual((outside.read_bytes(), self.files()), (b"private", before))
+
     def test_failed_save_keeps_the_previous_journal(self):
         self.make("a.pdf", PDF)
         organize(self.root)
