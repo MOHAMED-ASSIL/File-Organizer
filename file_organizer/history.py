@@ -36,6 +36,11 @@ def free_path(path: Path) -> Path:
     return candidate
 
 
+def is_inside(root: Path, path: str) -> bool:
+    """Whether `root / path` stays inside `root` ("../x" and "C:/x" do not)."""
+    return root in Path(os.path.abspath(root / path)).parents
+
+
 def move_file(src: Path, dest: Path) -> None:
     """Move a file. If it is locked, fail without leaving a copy at `dest`.
 
@@ -163,6 +168,12 @@ def undo(root: Path, run_id: str | None = None) -> UndoResult:
     result = UndoResult(run)
     if run is None:
         return result
+
+    # The history file travels with the folder (e.g. on a USB stick), so do not trust it blindly.
+    paths = [path for move in run.moves for path in (move["from"], move["to"])] + run.created_folders
+    if not all(is_inside(root, path) for path in paths):
+        raise ValueError(f"the history of run '{run.run_id}' points outside this folder, so nothing "
+                         "was moved (was it changed by another program?)")
 
     failed = []  # moves to try again next time, e.g. the file is open in another program
     for move in reversed(run.moves):

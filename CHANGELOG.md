@@ -14,6 +14,8 @@ All notable changes to this project are listed here.
   mode no longer re-reads them on every check.
 - Fixed: organized files that are online-only (OneDrive) are no longer read, which could download
   them. They are therefore not compared when looking for duplicates.
+- Security: undo refuses a history file that points outside the organized folder, for example on a
+  USB stick that someone else prepared.
 
 ## 1.0.0
 
