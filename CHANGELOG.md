@@ -25,6 +25,7 @@ All notable changes to this project are listed here.
   direction marks.
 - Fixed: a single project file such as `requirements.txt` in Downloads no longer blocks the whole
   folder.
+- The last 1,000 runs can be undone instead of 100, since watch mode can add many.
 
 ## 1.0.0
 

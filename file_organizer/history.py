@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 APP_FOLDER = ".file_organizer"
-KEEP_RUNS = 100  # older journals are deleted automatically
+KEEP_RUNS = 1000  # older journals are deleted automatically
 
 
 def history_folder(root: Path) -> Path:
