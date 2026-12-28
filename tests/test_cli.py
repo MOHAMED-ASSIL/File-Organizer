@@ -55,6 +55,13 @@ class Commands(TempFolder):
         self.assertEqual(run("u", str(self.root), "--run", run_id)[0], 0)
         self.assertEqual(self.files(), ["a.pdf"])
 
+    def test_history_shows_interrupted_runs(self):
+        self.make("a.pdf", PDF)
+        with mock.patch("file_organizer.organizer.move_file", side_effect=KeyboardInterrupt):
+            code, _ = run("organize", str(self.root), "--yes")
+        self.assertEqual(code, 130)
+        self.assertIn("interrupted", run("history", str(self.root))[1])
+
     def test_watch_moves_new_files(self):
         self.make("a.pdf", PDF, age=60)
         with mock.patch.object(cli.time, "sleep", side_effect=KeyboardInterrupt):

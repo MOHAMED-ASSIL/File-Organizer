@@ -165,7 +165,11 @@ def cmd_history(args: argparse.Namespace) -> int:
         return 0
     print(color(f"  {'Run id':<26}{'Date':<22}{'Files':>6}", "1"))
     for run in runs:
-        status = color("  undone", "90") if run.undone else ""
+        status = ""
+        if run.undone:
+            status = color("  undone", "90")
+        elif not run.finished:
+            status = color("  interrupted", "33")
         print(f"  {run.run_id:<26}{run.date:<22}{len(run.moves):>6}{status}")
     print(color("\n  Undo one run:  fo undo --run <run id>", "90"))
     return 0

@@ -2,6 +2,9 @@
 
 Each run writes a small JSON "journal" in <folder>/.file_organizer/history/ listing every
 move (from -> to) and every folder it created. Undo replays the moves backwards.
+
+The journal is written before the first file moves, then updated when the run ends. If the
+program is killed or the power goes out in between, undo still knows what to put back.
 """
 
 from __future__ import annotations
@@ -46,15 +49,20 @@ def move_file(src: Path, dest: Path) -> None:
         shutil.move(str(src), str(dest))
 
 
+def missing_folders(folder: Path) -> list[Path]:
+    """`folder` and its parents that do not exist yet, outermost first."""
+    missing = []
+    while not folder.exists():
+        missing.append(folder)
+        folder = folder.parent
+    return missing[::-1]
+
+
 def make_folders(folder: Path) -> list[Path]:
     """Create `folder` (and parents); return the ones that did not exist before."""
-    created = []
-    current = folder
-    while not current.exists():
-        created.append(current)
-        current = current.parent
+    created = missing_folders(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    return list(reversed(created))
+    return created
 
 
 def hide_folder(folder: Path) -> None:
@@ -72,6 +80,7 @@ class Journal:
     moves: list[dict] = field(default_factory=list)          # [{"from": ..., "to": ...}]
     created_folders: list[str] = field(default_factory=list)
     undone: bool = False
+    finished: bool = True  # False while a run is in progress, or if it was interrupted
 
     @property
     def run_id(self) -> str:
@@ -86,7 +95,8 @@ class Journal:
     @classmethod
     def load(cls, file: Path, root: Path) -> Journal:
         data = json.loads(file.read_text(encoding="utf-8"))
-        return cls(root, file, data["date"], data["moves"], data["created_folders"], data["undone"])
+        return cls(root, file, data["date"], data["moves"], data["created_folders"], data["undone"],
+                   data.get("finished", True))  # not in journals written by 1.0.0
 
     def relative(self, path: Path) -> str:
         return Path(os.path.relpath(path, self.root)).as_posix()
@@ -98,11 +108,24 @@ class Journal:
         self.created_folders += [self.relative(f) for f in folders]
 
     def save(self) -> None:
+        """Write the journal. A crash while saving leaves the previous version intact."""
         self.file.parent.mkdir(parents=True, exist_ok=True)
         hide_folder(self.root / APP_FOLDER)
-        data = {"date": self.date, "undone": self.undone, "moves": self.moves,
-                "created_folders": self.created_folders}
-        self.file.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        data = {"date": self.date, "undone": self.undone, "finished": self.finished,
+                "moves": self.moves, "created_folders": self.created_folders}
+        temporary = self.file.with_suffix(".tmp")
+        with open(temporary, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(data, indent=2, ensure_ascii=False))
+            fh.flush()
+            os.fsync(fh.fileno())  # make sure it is really on the disk, not only in memory
+        os.replace(temporary, self.file)
+
+    def delete(self) -> None:
+        """Remove the journal of a run that moved nothing."""
+        self.file.unlink(missing_ok=True)
+        for folder in (self.file.parent, self.root / APP_FOLDER):
+            with contextlib.suppress(OSError):
+                folder.rmdir()  # only works if empty
 
 
 def list_runs(root: Path) -> list[Journal]:
@@ -145,6 +168,8 @@ def undo(root: Path, run_id: str | None = None) -> UndoResult:
     for move in reversed(run.moves):
         moved_to, original = root / move["to"], root / move["from"]
         if not moved_to.exists():
+            if not run.finished and original.exists():
+                continue  # the run was interrupted before this file was moved
             result.errors.append(f"cannot find {move['to']} (moved or deleted since?)")
             continue
         try:
