@@ -32,6 +32,15 @@ class Classify(TempFolder):
         self.assertEqual(self.classifier.classify(word_file(self.root / "download")).category,
                          "Documents/Word")
 
+    def test_shortcuts_stay_in_place(self):
+        for name in ("Chrome.lnk", "YouTube.url"):
+            self.assertEqual(self.check(name, b"[InternetShortcut]").kind, "protected", name)
+        self.assertEqual(self.check("invoice.pdf.lnk").kind, "suspicious")
+
+    def test_ini_files_are_code(self):  # like .json and .yaml; the content alone looks like JSON
+        result = self.check("settings.ini", b"[main]")
+        self.assertEqual((result.category, result.reason), ("Code", "extension .ini"))
+
     def test_unknown(self):
         self.assertEqual(self.check("blob.qqq", b"\x00\x01\x02").category, "Other")
 
