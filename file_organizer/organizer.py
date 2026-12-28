@@ -19,7 +19,7 @@ from pathlib import Path
 from .classifier import Classifier, Result
 from .config import DUPLICATES, Config
 from .duplicates import Hasher, find_duplicates, path_key
-from .history import APP_FOLDER, Journal, delete_old_runs, make_folders, move_file
+from .history import APP_FOLDER, Journal, delete_old_runs, make_folders, missing_folders, move_file
 from .metadata import date_taken, file_date
 
 SYSTEM_FILES = {"desktop.ini", "thumbs.db", ".ds_store"}
@@ -261,26 +261,48 @@ class Organizer:
     def execute(self, plan: Plan) -> RunResult:
         """Move the files of `plan`, recording each move so the run can be undone."""
         result = RunResult()
+        if not plan.actions:
+            return result
+
+        # Save the planned moves first: if the run is interrupted, this journal is what undo uses.
         journal = Journal.new(plan.root)
-        try:
-            for action in plan.actions:
-                try:
-                    dest = self._free_destination(action.dest, set())  # in case a file appeared meanwhile
-                    journal.record_folders(make_folders(dest.parent))
-                    move_file(action.src, dest)
-                    journal.record_move(action.src, dest)
-                    action.dest = dest
-                    result.moved.append(action)
-                except OSError as exc:
-                    message = exc.strerror or str(exc)
-                    if isinstance(exc, PermissionError):
-                        message += " (is it open in another program?)"
-                    result.errors.append((action, message))
-        finally:
-            if journal.moves:  # saved even if the run is interrupted (e.g. Ctrl+C), so undo still works
-                journal.save()
-                delete_old_runs(plan.root)
-                result.run_id = journal.run_id
+        journal.finished = False
+        taken: set[str] = set()
+        destinations = [self._free_destination(a.dest, taken) for a in plan.actions]
+        folders = [f for parent in {d.parent for d in destinations} for f in missing_folders(parent)]
+        journal.record_folders(list(dict.fromkeys(folders)))
+        for action, dest in zip(plan.actions, destinations, strict=True):
+            journal.record_move(action.src, dest)
+        journal.save()
+
+        created: list[Path] = []
+        for i, (action, dest) in enumerate(zip(plan.actions, destinations, strict=True)):
+            try:
+                if dest.exists():  # a file appeared there meanwhile
+                    dest = self._free_destination(dest, taken)
+                    journal.moves[i]["to"] = journal.relative(dest)
+                    journal.save()
+                created += make_folders(dest.parent)
+                move_file(action.src, dest)
+                action.dest = dest
+                result.moved.append(action)
+            except OSError as exc:
+                message = exc.strerror or str(exc)
+                if isinstance(exc, PermissionError):
+                    message += " (is it open in another program?)"
+                result.errors.append((action, message))
+
+        # The run is complete: keep only what really happened.
+        journal.moves, journal.created_folders, journal.finished = [], [], True
+        for action in result.moved:
+            journal.record_move(action.src, action.dest)
+        journal.record_folders(created)
+        if result.moved:
+            journal.save()
+            delete_old_runs(plan.root)
+            result.run_id = journal.run_id
+        else:
+            journal.delete()
 
         if plan.options.recursive:  # remove sub-folders that are now empty
             for folder in sorted({a.src.parent for a in result.moved}, key=lambda p: -len(p.parts)):

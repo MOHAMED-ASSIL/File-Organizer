@@ -1,6 +1,9 @@
 import errno
+import json
+import subprocess
 import sys
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from helpers import PDF, TempFolder
@@ -49,6 +52,61 @@ class Undo(TempFolder):
         self.assertEqual(self.files(), ["Documents/PDF/b.pdf", "a.pdf"])
         with self.assertRaises(ValueError):
             undo(self.root, first)  # already undone
+
+    def test_killed_run_can_be_undone(self):
+        for name in "abc":
+            self.make(f"{name}.pdf", PDF + name.encode())
+        before = self.files()
+        # A separate process that dies, without any clean-up, right after the second move.
+        script = """if True:
+            import os, sys
+            from file_organizer import Organizer, organizer
+            real_move, done = organizer.move_file, []
+            def move_then_die(src, dest):
+                real_move(src, dest)
+                done.append(src)
+                if len(done) == 2:
+                    os._exit(9)
+            organizer.move_file = move_then_die
+            Organizer().execute(Organizer().plan(sys.argv[1]))
+        """
+        project = Path(__file__).resolve().parent.parent
+        killed = subprocess.run([sys.executable, "-c", script, str(self.root)], cwd=project)
+        self.assertEqual(killed.returncode, 9)
+        self.assertEqual(self.files(), ["Documents/PDF/a.pdf", "Documents/PDF/b.pdf", "c.pdf"])
+        self.assertFalse(list_runs(self.root)[0].finished)
+
+        result = undo(self.root)
+        self.assertEqual((result.restored, result.errors, self.files()), (2, [], before))
+        self.assertFalse((self.root / "Documents").exists())
+        self.assertIsNone(undo(self.root).run)
+
+    def test_failed_save_keeps_the_previous_journal(self):
+        self.make("a.pdf", PDF)
+        organize(self.root)
+        run = list_runs(self.root)[0]
+        run.undone = True
+        with mock.patch("file_organizer.history.os.replace", side_effect=OSError), \
+                self.assertRaises(OSError):
+            run.save()
+        self.assertFalse(list_runs(self.root)[0].undone)
+
+    def test_journals_from_version_1_0_0_still_work(self):
+        self.make("a.pdf", PDF)
+        organize(self.root)
+        file = list_runs(self.root)[0].file
+        data = json.loads(file.read_text(encoding="utf-8"))
+        del data["finished"]
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(undo(self.root).restored, 1)
+        self.assertEqual(self.files(), ["a.pdf"])
+
+    def test_run_that_moves_nothing_leaves_no_history(self):
+        self.make("a.pdf", PDF)
+        with mock.patch("file_organizer.organizer.move_file", side_effect=PermissionError(13, "locked")):
+            result = organize(self.root)
+        self.assertEqual((len(result.errors), result.run_id), (1, None))
+        self.assertFalse((self.root / ".file_organizer").exists())
 
     def test_deleted_file_is_reported(self):
         self.make("a.pdf", PDF)

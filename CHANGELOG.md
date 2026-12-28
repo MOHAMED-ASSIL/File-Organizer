@@ -8,6 +8,8 @@ All notable changes to this project are listed here.
   run again to finish the job.
 - Fixed: a file that is open in another program no longer leaves an extra copy behind when it
   cannot be moved.
+- Fixed: a run that is cut short (program killed, power cut) can now be undone. `fo history` shows
+  it as "interrupted".
 
 ## 1.0.0
 
