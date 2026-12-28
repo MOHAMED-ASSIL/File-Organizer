@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "file-organizer"
-version = "1.0.0"
+dynamic = ["version"]
 description = "Sorts a folder by file type, safely: preview first, protects keys and projects, quarantines disguised programs, undo any run."
 readme = "README.md"
 license = "MIT"
@@ -19,6 +19,9 @@ file-organizer = "file_organizer.cli:main"  # long name, same program
 
 [tool.setuptools]
 packages = ["file_organizer"]
+
+[tool.setuptools.dynamic]
+version = { attr = "file_organizer.__version__" }  # the version is written only there
 
 [tool.ruff]
 line-length = 110

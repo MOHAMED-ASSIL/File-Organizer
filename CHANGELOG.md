@@ -2,30 +2,31 @@
 
 All notable changes to this project are listed here.
 
-## Unreleased
+## 1.0.1
 
-- Fixed: when a file could not be put back (for example, because it was open), undo can now be
-  run again to finish the job.
-- Fixed: a file that is open in another program no longer leaves an extra copy behind when it
-  cannot be moved.
-- Fixed: a run that is cut short (program killed, power cut) can now be undone. `fo history` shows
-  it as "interrupted".
-- Faster: files that are already organized are only read when a new file has the same size. Watch
-  mode no longer re-reads them on every check.
-- Fixed: organized files that are online-only (OneDrive) are no longer read, which could download
-  them. They are therefore not compared when looking for duplicates.
-- Security: undo refuses a history file that points outside the organized folder, for example on a
-  USB stick that someone else prepared.
-- Fixed: sub-folder mode no longer splits up apps (a program with its libraries, or a macOS `.app`).
-- Fixed: a saved web page and its folder stay together.
-- Fixed: `scripts/test_drive.py` no longer deletes an existing test copy or overwrites an old report.
-- Fixed: a damaged history file no longer stops `fo undo` and `fo history` from working.
-- Fixed: shortcuts (`.lnk`, `.url`) stay where they are, and `.ini` files are recognised as `Code`.
-- Fixed: Arabic file names are no longer marked as suspicious because of invisible
-  direction marks.
-- Fixed: a single project file such as `requirements.txt` in Downloads no longer blocks the whole
-  folder.
-- The last 1,000 runs can be undone instead of 100, since watch mode can add many.
+A more reliable undo, and fewer surprises when sorting.
+
+Undo:
+
+- A run that is cut short (program killed, power cut) can now be undone.
+- Files that are open in another program no longer leave an extra copy behind, and undo can be run
+  again to finish the job.
+- Undo never touches files outside the organized folder, and ignores damaged history files.
+- The last 1,000 runs are kept, instead of 100.
+
+Sorting:
+
+- Shortcuts stay where they are.
+- Apps and saved web pages stay whole. Hidden Windows folders are left alone in sub-folder mode.
+- Arabic file names are no longer marked as suspicious.
+- One project file, such as `requirements.txt`, no longer blocks the whole folder.
+- `.ini` files are recognised as `Code`.
+
+Other:
+
+- Watch mode no longer reads organized files again on every check.
+- Online-only OneDrive files are no longer read when looking for duplicates.
+- `scripts/test_drive.py` keeps existing folders and reports.
 
 ## 1.0.0
 
