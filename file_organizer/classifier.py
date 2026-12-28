@@ -58,7 +58,8 @@ RUNNABLE_EXTENSIONS = {"exe", "scr", "com", "pif", "bat", "cmd", "vbs", "js", "j
 # Shortcuts stay where they are: people click them there (e.g. on the Desktop).
 SHORTCUT_EXTENSIONS = {"lnk", "url", "webloc", "desktop"}
 # Invisible characters that reverse text: "invoice\u202efdp.exe" is displayed "invoiceexe.pdf".
-DIRECTION_TRICKS = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u200f")
+# (U+200E and U+200F are left out: they are common in Arabic names and cannot reverse letters.)
+DIRECTION_TRICKS = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 
 
 @dataclass(frozen=True)

@@ -21,6 +21,8 @@ All notable changes to this project are listed here.
 - Fixed: `scripts/test_drive.py` no longer deletes an existing test copy or overwrites an old report.
 - Fixed: a damaged history file no longer stops `fo undo` and `fo history` from working.
 - Fixed: shortcuts (`.lnk`, `.url`) stay where they are, and `.ini` files are recognised as `Code`.
+- Fixed: Arabic file names are no longer marked as suspicious because of invisible
+  direction marks.
 
 ## 1.0.0
 

@@ -71,6 +71,10 @@ class Classify(TempFolder):
         for name in ("invoice.pdf.exe", "invoice\u202efdp.exe", "photo.jpg          .exe"):
             self.assertEqual(self.check(name, EXE).kind, "suspicious", name)
 
+    def test_arabic_names_are_fine(self):
+        for mark in "\u200e\u200f":
+            self.assertEqual(self.check(f"{mark}cv.pdf", PDF).category, "Documents/PDF")
+
     def test_normal_programs_are_fine(self):
         self.assertEqual(self.check("setup.exe", EXE).category, "Programs")
         self.assertEqual(self.check("notes.txt", b"MZ is a band").kind, "move")
