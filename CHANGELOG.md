@@ -16,6 +16,7 @@ All notable changes to this project are listed here.
   them. They are therefore not compared when looking for duplicates.
 - Security: undo refuses a history file that points outside the organized folder, for example on a
   USB stick that someone else prepared.
+- Fixed: a damaged history file no longer stops `fo undo` and `fo history` from working.
 
 ## 1.0.0
 
