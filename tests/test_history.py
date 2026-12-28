@@ -9,7 +9,8 @@ from unittest import mock
 from helpers import PDF, TempFolder
 
 from file_organizer import Options, Organizer
-from file_organizer.history import delete_old_runs, list_runs, move_file, undo
+from file_organizer.files import move_file
+from file_organizer.history import delete_old_runs, list_runs, undo
 
 
 def organize(root, options=None):
@@ -180,7 +181,7 @@ class Undo(TempFolder):
         src = self.make("a.pdf", PDF)
         dest = self.root / "b.pdf"
         other_drive = OSError(errno.EXDEV, "different drive")
-        with mock.patch("file_organizer.history.os.rename", side_effect=other_drive):
+        with mock.patch("file_organizer.files.os.rename", side_effect=other_drive):
             move_file(src, dest)
         self.assertEqual((self.files(), dest.read_bytes()), (["b.pdf"], PDF))
 

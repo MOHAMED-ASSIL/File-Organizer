@@ -5,6 +5,7 @@ Four steps, in order:
   2. Suspicious? A program pretending to be something else -> "Suspicious" folder
   3. Type:       from the extension, or from the file's first bytes when the
                  extension is missing or unknown (e.g. "attachment" that is really a PDF)
+                 (shortcuts have no type folder: they stay where they are)
   4. Name rules: refine the type (e.g. "Screenshot ..." -> Images/Screenshots)
 
 The security check is a simple safety net, not an antivirus.

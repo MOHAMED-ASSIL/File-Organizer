@@ -10,8 +10,6 @@ from __future__ import annotations
 import contextlib
 import os
 import re
-import sys
-import tempfile
 import time
 from collections import Counter
 from dataclasses import dataclass, field
@@ -19,21 +17,19 @@ from pathlib import Path
 
 from .classifier import Classifier, Result
 from .config import DUPLICATES, Config
-from .duplicates import Hasher, find_duplicates, path_key
-from .history import APP_FOLDER, Journal, delete_old_runs, make_folders, missing_folders, move_file
+from .duplicates import Hasher, find_duplicates
+from .files import free_path, make_folders, missing_folders, move_file, path_key
+from .history import APP_FOLDER, Journal
 from .metadata import date_taken, file_date
+from .safety import (
+    SYSTEM_FILES,
+    UNFINISHED_DOWNLOADS,
+    is_cloud_only,
+    is_hidden,
+    is_saved_page,
+    keep_whole_reason,
+)
 
-SYSTEM_FILES = {"desktop.ini", "thumbs.db", ".ds_store"}
-UNFINISHED_DOWNLOADS = {".crdownload", ".part", ".partial", ".download", ".tmp", ".temp", ".!ut"}
-# A folder containing one of these is a software project: moving its files would break it.
-PROJECT_FOLDERS = {".git", ".svn", "node_modules", ".vscode", ".idea", "venv", ".venv"}
-PROJECT_MARKERS = PROJECT_FOLDERS | {"package.json", "pyproject.toml", "setup.py", "requirements.txt",
-                                     "cargo.toml", "go.mod", "pom.xml", "build.gradle",
-                                     "cmakelists.txt", "makefile"}
-# Browsers save a page as "name.html" plus a folder "name_files" (translated in other languages).
-SAVED_PAGE_FOLDERS = ("_files", "_fichiers", "-dateien", "_archivos", "_arquivos", "_file")
-# Windows marks OneDrive "online-only" files with these attributes; reading them downloads them.
-CLOUD_ONLY = 0x1000 | 0x40000 | 0x400000
 COPY_NAME = re.compile(r"\(\d+\)$|[ _-]copy( \d+)?$|- copie$|^copy of", re.IGNORECASE)
 
 
@@ -60,11 +56,8 @@ class Plan:
     root: Path
     options: Options
     actions: list[Action] = field(default_factory=list)
-    skipped: list[tuple[Path, str]] = field(default_factory=list)   # (path, reason)
-
-    @property
-    def protected(self) -> list[tuple[Path, str]]:
-        return [(p, why) for p, why in self.skipped if why.startswith("protected")]
+    protected: list[tuple[Path, str]] = field(default_factory=list)  # (path, reason): shown to the user
+    skipped: list[tuple[Path, str]] = field(default_factory=list)    # (path, reason): only counted
 
     @property
     def total_size(self) -> int:
@@ -82,77 +75,6 @@ class RunResult:
     moved: list[Action] = field(default_factory=list)
     errors: list[tuple[Action, str]] = field(default_factory=list)
     run_id: str | None = None
-
-
-def names_in(folder: Path) -> set[str]:
-    """Lower-case names of everything directly inside `folder` (empty if it cannot be read)."""
-    try:
-        return {name.lower() for name in os.listdir(folder)}
-    except OSError:
-        return set()
-
-
-def is_project(folder: Path) -> bool:
-    return not PROJECT_MARKERS.isdisjoint(names_in(folder))
-
-
-def is_app(folder: Path) -> bool:
-    """A macOS app, or a Windows program with its libraries. Installers alone do not count."""
-    extensions = {Path(name).suffix for name in names_in(folder)}
-    return folder.suffix.lower() == ".app" or {".exe", ".dll"} <= extensions
-
-
-def is_saved_page(path: Path) -> bool:
-    """Whether `path` is the page or the folder of a saved web page that has both."""
-    if path.suffix.lower() in (".html", ".htm"):
-        return any(path.with_name(path.stem + ending).is_dir() for ending in SAVED_PAGE_FOLDERS)
-    for ending in SAVED_PAGE_FOLDERS:
-        if path.name.lower().endswith(ending):
-            page = path.name[:-len(ending)]
-            return any(path.with_name(page + ext).is_file() for ext in (".html", ".htm"))
-    return False
-
-
-def keep_whole_reason(folder: Path) -> str | None:
-    """Why the files of `folder` must stay together, or None if they can be sorted."""
-    if is_project(folder):
-        return "software project"
-    if is_app(folder):
-        return "app"
-    if is_saved_page(folder):
-        return "saved web page"
-    return None
-
-
-def is_cloud_only(st: os.stat_result) -> bool:
-    return bool(getattr(st, "st_file_attributes", 0) & CLOUD_ONLY)
-
-
-def is_hidden(path: Path, st: os.stat_result) -> bool:
-    return path.name.startswith(".") or bool(getattr(st, "st_file_attributes", 0) & 0x6)  # hidden|system
-
-
-def unsafe_folder_reason(folder: Path) -> str | None:
-    """Why organizing `folder` would be risky, or None if it is fine."""
-    folder = folder.resolve()
-    if folder.parent == folder:
-        return "it is the root of a drive"
-    if folder == Path.home().resolve():
-        return "it is your home folder (choose a sub-folder such as Downloads)"
-    if not PROJECT_FOLDERS.isdisjoint(names_in(folder)):  # a lone "package.json" may be a download
-        return "it is a software project"
-    if Path(tempfile.gettempdir()).resolve() in folder.parents:
-        return None
-    if sys.platform == "win32":
-        system = [os.environ.get(v) for v in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)",
-                                              "ProgramData", "APPDATA", "LOCALAPPDATA")]
-    else:
-        system = ["/bin", "/etc", "/usr", "/var", "/opt", "/System", "/Library", "/Applications"]
-    for s in filter(None, system):
-        s = Path(s).resolve()
-        if folder == s or s in folder.parents:
-            return f"it is a system folder ({s})"
-    return None
 
 
 def _original_first(path: Path):
@@ -173,12 +95,10 @@ class Organizer:
             return "system or lock file"
         if path.suffix.lower() in UNFINISHED_DOWNLOADS:
             return "unfinished download"
-        if is_hidden(path, st):
+        if is_hidden(path):
             return "hidden file"
         if self.config.is_ignored(name):
             return "in your ignore list"
-        if is_saved_page(path):
-            return "protected: saved web page"
         if options.min_age and time.time() - st.st_mtime < options.min_age:
             return "changed a moment ago (may still be in use)"
         return None
@@ -195,11 +115,11 @@ class Organizer:
             keep = []
             for sub in subfolders:
                 path = folder / sub
-                if sub.startswith(".") or (folder == root and sub.lower() in managed):
+                if is_hidden(path) or (folder == root and sub.lower() in managed):
                     continue
                 reason = keep_whole_reason(path)
                 if reason:
-                    plan.skipped.append((path, f"protected: {reason}"))
+                    plan.protected.append((path, reason))
                     continue
                 keep.append(sub)
             subfolders[:] = keep
@@ -226,10 +146,13 @@ class Organizer:
             if reason:
                 plan.skipped.append((path, reason))
                 continue
+            if is_saved_page(path):
+                plan.protected.append((path, "saved web page"))
+                continue
             cloud_only = is_cloud_only(st)
             result = self.classifier.classify(path, read_content=not cloud_only)
             if result.kind == "protected":
-                plan.skipped.append((path, f"protected: {result.reason}"))
+                plan.protected.append((path, result.reason))
             else:
                 candidates.append((path, st, result, cloud_only))
 
@@ -258,7 +181,7 @@ class Organizer:
                 kind, category = "duplicate", DUPLICATES
                 reason = f"identical to {dest.relative_to(root).as_posix()}"
                 dest = root / DUPLICATES / dest.name
-            dest = self._free_destination(dest, taken)
+            dest = free_path(dest, taken)
             plan.actions.append(Action(path, dest, category, reason, st.st_size, kind))
 
         plan.actions.sort(key=lambda a: (a.category.lower(), a.src.name.lower()))
@@ -295,16 +218,6 @@ class Organizer:
                     duplicate_of[path_key(p)] = original
         return duplicate_of
 
-    @staticmethod
-    def _free_destination(dest: Path, taken: set[str]) -> Path:
-        """Never overwrite: use 'name (1).ext' if the destination exists or is already planned."""
-        candidate, n = dest, 1
-        while candidate.exists() or path_key(candidate) in taken:
-            candidate = dest.with_name(f"{dest.stem} ({n}){dest.suffix}")
-            n += 1
-        taken.add(path_key(candidate))
-        return candidate
-
     # ---- step 3: move the files ---------------------------------------------------------------
     def execute(self, plan: Plan) -> RunResult:
         """Move the files of `plan`, recording each move so the run can be undone."""
@@ -314,20 +227,19 @@ class Organizer:
 
         # Save the planned moves first: if the run is interrupted, this journal is what undo uses.
         journal = Journal.new(plan.root)
-        journal.finished = False
         taken: set[str] = set()
-        destinations = [self._free_destination(a.dest, taken) for a in plan.actions]
-        folders = [f for parent in {d.parent for d in destinations} for f in missing_folders(parent)]
-        journal.record_folders(list(dict.fromkeys(folders)))
+        destinations = [free_path(action.dest, taken) for action in plan.actions]
         for action, dest in zip(plan.actions, destinations, strict=True):
             journal.record_move(action.src, dest)
+        folders = [f for parent in {d.parent for d in destinations} for f in missing_folders(parent)]
+        journal.record_folders(list(dict.fromkeys(folders)))
         journal.save()
 
         created: list[Path] = []
         for i, (action, dest) in enumerate(zip(plan.actions, destinations, strict=True)):
             try:
                 if dest.exists():  # a file appeared there meanwhile
-                    dest = self._free_destination(dest, taken)
+                    dest = free_path(dest, taken)
                     journal.moves[i]["to"] = journal.relative(dest)
                     journal.save()
                 created += make_folders(dest.parent)
@@ -340,24 +252,18 @@ class Organizer:
                     message += " (is it open in another program?)"
                 result.errors.append((action, message))
 
-        # The run is complete: keep only what really happened.
-        journal.moves, journal.created_folders, journal.finished = [], [], True
-        for action in result.moved:
-            journal.record_move(action.src, action.dest)
-        journal.record_folders(created)
+        journal.finish([(action.src, action.dest) for action in result.moved], created)
         if result.moved:
-            journal.save()
-            delete_old_runs(plan.root)
             result.run_id = journal.run_id
-        else:
-            journal.delete()
-
-        if plan.options.recursive:  # remove sub-folders that are now empty
-            for folder in sorted({a.src.parent for a in result.moved}, key=lambda p: -len(p.parts)):
-                while folder != plan.root and plan.root in folder.parents:
-                    try:
-                        folder.rmdir()  # only works if empty
-                    except OSError:
-                        break
-                    folder = folder.parent
+        if plan.options.recursive:
+            self._remove_empty_folders(plan.root, {action.src.parent for action in result.moved})
         return result
+
+    @staticmethod
+    def _remove_empty_folders(root: Path, folders: set[Path]) -> None:
+        """Remove those of `folders` that are now empty, and their parents, but never `root`."""
+        for folder in sorted(folders, key=lambda f: len(f.parts), reverse=True):
+            with contextlib.suppress(OSError):  # rmdir fails, on purpose, if a folder is not empty
+                while root in folder.parents:
+                    folder.rmdir()
+                    folder = folder.parent
