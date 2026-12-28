@@ -99,7 +99,7 @@ class Commands(TempFolder):
     def test_refuses_risky_folders(self):
         with self.assertRaises(SystemExit):
             run("p", Path(self.root.anchor).as_posix())
-        self.make("package.json", b"{}")
+        (self.root / ".git").mkdir()
         with self.assertRaises(SystemExit):
             run("p", str(self.root))
         self.assertEqual(run("p", str(self.root), "--force")[0], 0)

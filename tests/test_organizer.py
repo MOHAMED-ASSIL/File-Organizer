@@ -207,6 +207,8 @@ class Safety(TempFolder):
         self.assertIn("root of a drive", unsafe_folder_reason(Path(self.root.anchor)))
         self.assertIsNone(unsafe_folder_reason(self.root))
         self.make("package.json", b"{}")
+        self.assertIsNone(unsafe_folder_reason(self.root))  # may simply be a download
+        (self.root / ".git").mkdir()
         self.assertIn("software project", unsafe_folder_reason(self.root))
 
 

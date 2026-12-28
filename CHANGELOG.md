@@ -23,6 +23,8 @@ All notable changes to this project are listed here.
 - Fixed: shortcuts (`.lnk`, `.url`) stay where they are, and `.ini` files are recognised as `Code`.
 - Fixed: Arabic file names are no longer marked as suspicious because of invisible
   direction marks.
+- Fixed: a single project file such as `requirements.txt` in Downloads no longer blocks the whole
+  folder.
 
 ## 1.0.0
 
