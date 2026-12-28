@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from file_organizer import Config, Options, Organizer, Plan, undo  # noqa: E402
 from file_organizer.cli import human_size, open_with_system  # noqa: E402
-from file_organizer.history import APP_FOLDER  # noqa: E402
+from file_organizer.history import APP_FOLDER, free_path  # noqa: E402
 from file_organizer.organizer import unsafe_folder_reason  # noqa: E402
 
 Snapshot = dict[str, str]  # relative path -> SHA-256 of the content
@@ -84,10 +84,8 @@ class TestDrive:
 def run(source: Path, options: Options, *, ask: Callable[[str], bool], pause: Callable[[str], None],
         show: Callable[[Path], None], say: Callable[[str], None] = print) -> TestDrive:
     source = source.resolve()
-    drive = TestDrive(source, source.with_name(source.name + " (test copy)"),
-                      source.with_name(source.name + " - test report.html"))
-    if drive.copy.exists():
-        shutil.rmtree(drive.copy)
+    drive = TestDrive(source, free_path(source.with_name(source.name + " (test copy)")),
+                      free_path(source.with_name(source.name + " - test report.html")))
 
     say("1/5  Copying your folder...")
     shutil.copytree(source, drive.copy, copy_function=shutil.copy2)
@@ -185,7 +183,7 @@ def main() -> int:
     if drive.checks:
         print("\n  " + ("ALL CHECKS PASSED" if drive.passed else "SOME CHECKS FAILED"))
     print(f"  Report: {drive.report}")
-    if drive.copy.exists() and yes("\nDelete the test copy?"):
+    if drive.copy.exists() and yes(f"\nDelete the test copy '{drive.copy.name}'?"):
         shutil.rmtree(drive.copy)
     return 0 if drive.passed or not drive.checks else 1
 
