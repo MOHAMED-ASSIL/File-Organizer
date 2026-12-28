@@ -98,6 +98,15 @@ class Duplicates(TempFolder):
         organize(self.root)
         self.assertIn("Duplicates/cat-again.png", self.files())
 
+    def test_organized_files_are_only_read_when_needed(self):
+        self.make("Videos/a.mp4", b"same size 1")
+        self.make("Videos/b.mp4", b"same size 2")
+        with mock.patch("file_organizer.duplicates.Hasher.hash", side_effect=AssertionError("read!")):
+            Organizer().plan(self.root)                  # no new files
+            self.make("new.mp4", b"a different size")
+            plan = Organizer().plan(self.root)           # a new file that cannot match them
+        self.assertEqual(len(plan.actions), 1)
+
     def test_suspicious_wins_over_duplicate(self):
         self.make("setup.exe", EXE, age=1000)
         self.make("movie.mp4", EXE)

@@ -10,6 +10,8 @@ All notable changes to this project are listed here.
   cannot be moved.
 - Fixed: a run that is cut short (program killed, power cut) can now be undone. `fo history` shows
   it as "interrupted".
+- Faster: files that are already organized are only read when a new file has the same size. Watch
+  mode no longer re-reads them on every check.
 
 ## 1.0.0
 
