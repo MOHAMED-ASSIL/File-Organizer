@@ -29,6 +29,8 @@ UNFINISHED_DOWNLOADS = {".crdownload", ".part", ".partial", ".download", ".tmp",
 PROJECT_MARKERS = {".git", ".svn", "package.json", "pyproject.toml", "setup.py", "requirements.txt",
                    "cargo.toml", "go.mod", "pom.xml", "build.gradle", "cmakelists.txt", "makefile",
                    "node_modules", ".vscode", ".idea", "venv", ".venv"}
+# Browsers save a page as "name.html" plus a folder "name_files" (translated in other languages).
+SAVED_PAGE_FOLDERS = ("_files", "_fichiers", "-dateien", "_archivos", "_arquivos", "_file")
 # Windows marks OneDrive "online-only" files with these attributes; reading them downloads them.
 CLOUD_ONLY = 0x1000 | 0x40000 | 0x400000
 COPY_NAME = re.compile(r"\(\d+\)$|[ _-]copy( \d+)?$|- copie$|^copy of", re.IGNORECASE)
@@ -81,11 +83,44 @@ class RunResult:
     run_id: str | None = None
 
 
-def is_project(folder: Path) -> bool:
+def names_in(folder: Path) -> set[str]:
+    """Lower-case names of everything directly inside `folder` (empty if it cannot be read)."""
     try:
-        return any(name.lower() in PROJECT_MARKERS for name in os.listdir(folder))
+        return {name.lower() for name in os.listdir(folder)}
     except OSError:
-        return False
+        return set()
+
+
+def is_project(folder: Path) -> bool:
+    return not PROJECT_MARKERS.isdisjoint(names_in(folder))
+
+
+def is_app(folder: Path) -> bool:
+    """A macOS app, or a Windows program with its libraries. Installers alone do not count."""
+    extensions = {Path(name).suffix for name in names_in(folder)}
+    return folder.suffix.lower() == ".app" or {".exe", ".dll"} <= extensions
+
+
+def is_saved_page(path: Path) -> bool:
+    """Whether `path` is the page or the folder of a saved web page that has both."""
+    if path.suffix.lower() in (".html", ".htm"):
+        return any(path.with_name(path.stem + ending).is_dir() for ending in SAVED_PAGE_FOLDERS)
+    for ending in SAVED_PAGE_FOLDERS:
+        if path.name.lower().endswith(ending):
+            page = path.name[:-len(ending)]
+            return any(path.with_name(page + ext).is_file() for ext in (".html", ".htm"))
+    return False
+
+
+def keep_whole_reason(folder: Path) -> str | None:
+    """Why the files of `folder` must stay together, or None if they can be sorted."""
+    if is_project(folder):
+        return "software project"
+    if is_app(folder):
+        return "app"
+    if is_saved_page(folder):
+        return "saved web page"
+    return None
 
 
 def is_cloud_only(st: os.stat_result) -> bool:
@@ -141,12 +176,15 @@ class Organizer:
             return "hidden file"
         if self.config.is_ignored(name):
             return "in your ignore list"
+        if is_saved_page(path):
+            return "protected: saved web page"
         if options.min_age and time.time() - st.st_mtime < options.min_age:
             return "changed a moment ago (may still be in use)"
         return None
 
     def _files(self, root: Path, options: Options, plan: Plan) -> list[Path]:
-        """Files to consider; in recursive mode, skips organizer folders, hidden folders and projects."""
+        """Files to consider; in recursive mode, skips organizer folders, hidden folders,
+        and folders that must stay whole (projects, apps, saved web pages)."""
         if not options.recursive:
             return [p for p in root.iterdir() if p.is_file() and not p.is_symlink()]
         files = []
@@ -158,8 +196,9 @@ class Organizer:
                 path = folder / sub
                 if sub.startswith(".") or (folder == root and sub.lower() in managed):
                     continue
-                if is_project(path):
-                    plan.skipped.append((path, "protected: software project"))
+                reason = keep_whole_reason(path)
+                if reason:
+                    plan.skipped.append((path, f"protected: {reason}"))
                     continue
                 keep.append(sub)
             subfolders[:] = keep

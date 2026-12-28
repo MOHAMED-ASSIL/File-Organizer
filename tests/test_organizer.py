@@ -152,6 +152,30 @@ class SubFolders(TempFolder):
         self.assertEqual(len(plan.protected), 1)
 
 
+    def test_apps_are_left_alone(self):
+        self.make("Player/player.exe", EXE)
+        self.make("Player/core.dll", EXE + b"2")
+        self.make("Player/skins/icon.png", PNG)
+        self.make("Tool.app/Contents/icon.png", PNG)
+        self.make("installers/setup.exe", EXE + b"3")  # no libraries: only a download
+        plan = Organizer().plan(self.root, Options(recursive=True))
+        self.assertEqual([a.src.name for a in plan.actions], ["setup.exe"])
+        self.assertEqual({(path.name, why) for path, why in plan.protected},
+                         {("Player", "protected: app"), ("Tool.app", "protected: app")})
+
+    def test_saved_web_pages_are_left_alone(self):
+        self.make("news.html", b"<html>")
+        self.make("news_files/logo.png", PNG)
+        self.make("recette.htm", b"<html>")
+        self.make("recette_fichiers/logo.png", PNG)
+        self.make("alone.html", b"<html>")
+        self.make("my_files/photo.png", PNG)
+        for recursive, moved in ((False, ["alone.html"]), (True, ["alone.html", "photo.png"])):
+            with self.subTest(recursive=recursive):
+                plan = Organizer().plan(self.root, Options(recursive=recursive))
+                self.assertEqual(sorted(a.src.name for a in plan.actions), moved)
+
+
 class Safety(TempFolder):
     def test_cloud_only_files_are_not_read(self):
         self.assertTrue(is_cloud_only(SimpleNamespace(st_file_attributes=0x400000)))
