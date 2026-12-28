@@ -214,7 +214,7 @@ class Organizer:
                 plan.skipped.append((path, "already in place"))
                 continue
             if (kind == "move" and options.duplicates and not cloud_only and dest.exists()
-                    and hasher.same_content(path, dest)):
+                    and not is_cloud_only(dest.stat()) and hasher.same_content(path, dest)):
                 kind, category = "duplicate", DUPLICATES
                 reason = f"identical to {dest.relative_to(root).as_posix()}"
                 dest = root / DUPLICATES / dest.name
@@ -240,7 +240,8 @@ class Organizer:
                 for folder, _, names in os.walk(top):
                     for path in (Path(folder) / n for n in names):
                         with contextlib.suppress(OSError):  # unreadable file: skip it
-                            if path.stat().st_size in sizes:
+                            st = path.stat()
+                            if st.st_size in sizes and not is_cloud_only(st):
                                 organized.append(path)
         duplicate_of = {}
         for group in find_duplicates([*new_files, *organized], hasher):
