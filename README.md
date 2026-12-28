@@ -26,6 +26,8 @@ every run can be undone.
 - **Never moves what it shouldn't:**
   - SSH keys, certificates, password vaults and `.env` files
   - software projects (folders with `.git`, `package.json`, ...)
+  - apps (a program with its `.dll` files, or a macOS `.app`)
+  - saved web pages (`page.html` with its `page_files` folder)
   - hidden files and unfinished downloads
 - **Sorts by date (optional)** into `Year/Month` folders, using the date a photo was *taken*.
 - **Includes sub-folders (optional)** and removes the folders left empty.
@@ -191,6 +193,8 @@ antivirus checks.
 
 - It sorts by file **type** and **name**, not by what a document is about.
 - The suspicious-file check catches common tricks. It is not an antivirus.
+- Windows apps are recognised by `.dll` files next to the program. In sub-folder mode, the files of any
+  other app folder are sorted like ordinary downloads.
 - Photo dates are read from JPEG and TIFF-based files. Other files use their file date.
 
 ## License
