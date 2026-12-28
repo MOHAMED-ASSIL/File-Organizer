@@ -27,8 +27,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from file_organizer import Config, Options, Organizer, Plan, undo  # noqa: E402
 from file_organizer.cli import human_size, open_with_system  # noqa: E402
-from file_organizer.history import APP_FOLDER, free_path  # noqa: E402
-from file_organizer.organizer import unsafe_folder_reason  # noqa: E402
+from file_organizer.files import free_path  # noqa: E402
+from file_organizer.history import APP_FOLDER  # noqa: E402
+from file_organizer.safety import unsafe_folder_reason  # noqa: E402
 
 Snapshot = dict[str, str]  # relative path -> SHA-256 of the content
 
@@ -122,7 +123,7 @@ def write_report(drive: TestDrive) -> None:
         colour = {"duplicate": "#a06000", "suspicious": "#c62828"}.get(a.kind, "inherit")
         rows.append(f"<tr style='color:{colour}'><td>{e(a.src.relative_to(drive.plan.root).as_posix())}</td>"
                     f"<td>{e(a.dest.relative_to(drive.plan.root).as_posix())}</td><td>{e(a.reason)}</td></tr>")
-    for path, why in drive.plan.skipped:
+    for path, why in [*drive.plan.protected, *drive.plan.skipped]:
         rows.append(f"<tr style='color:#777'><td>{e(path.relative_to(drive.plan.root).as_posix())}</td>"
                     f"<td>(stays)</td><td>{e(why)}</td></tr>")
     checks = "".join(

@@ -16,7 +16,8 @@ from tkinter import filedialog, messagebox, ttk
 from .cli import human_size, open_with_system
 from .config import Config, create_settings_file
 from .history import list_runs, undo
-from .organizer import Options, Organizer, Plan, unsafe_folder_reason
+from .organizer import Options, Organizer, Plan
+from .safety import unsafe_folder_reason
 
 TICK, NO_TICK = "☑", "☐"
 

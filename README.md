@@ -5,11 +5,11 @@
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-A safe, simple tool that sorts a messy folder (Downloads, Desktop, a USB stick) into tidy
+A safe, simple tool that sorts a messy folder (such as Downloads or Desktop) into tidy
 sub-folders by file type. It has a command line (`fo`) and a desktop window.
 
 **Safe by design:** you see a preview first. Nothing is ever overwritten or deleted, and
-every run can be undone.
+your runs can be undone (the last 1,000 are remembered).
 
 ![The File Organizer window](docs/screenshot.png)
 
@@ -147,7 +147,8 @@ Organizing happens in two separate steps, which makes the preview and undo possi
 1. **Plan** (read only). Every file is classified in this order:
    1. Protected? Keys and credentials stay where they are.
    2. Suspicious? A disguised program goes to `Suspicious`.
-   3. Type: from the extension, or from the file's first bytes when the extension is missing.
+   3. Type: from the extension, or from the file's first bytes when the extension is missing or
+      unknown.
    4. Name rules: for example, `Screenshot ...` goes to `Images/Screenshots`.
 
    Duplicates are then found by comparing size, then a hash of the first 64 KB, then a SHA-256
@@ -166,6 +167,8 @@ file_organizer/
   metadata.py     reads the date a photo was taken (EXIF)
   history.py      journal of every run, and undo
   organizer.py    plans and performs the moves for a whole folder
+  safety.py       decides what must be left alone (projects, apps, hidden files...)
+  files.py        small helpers to move files without overwriting anything
   cli.py          the `fo` command
   gui.py          the desktop window
 tests/            automated tests
@@ -182,7 +185,7 @@ python -m unittest discover -s tests   # run the tests
 python scripts/test_drive.py           # try it on a copy of a real folder, with safety checks
 ```
 
-The tests run automatically on Windows, macOS and Linux (Python 3.10 to 3.13) through GitHub
+The tests run automatically on Windows, macOS and Linux (Python 3.10 to 3.14) through GitHub
 Actions.
 
 Speed: roughly 2,000 files per second to plan and 1,300 per second to move, measured on a Windows

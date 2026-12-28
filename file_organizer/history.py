@@ -10,14 +10,14 @@ program is killed or the power goes out in between, undo still knows what to put
 from __future__ import annotations
 
 import contextlib
-import errno
 import json
 import os
-import shutil
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+
+from .files import free_path, make_folders, move_file
 
 APP_FOLDER = ".file_organizer"
 KEEP_RUNS = 1000  # older journals are deleted automatically
@@ -27,47 +27,9 @@ def history_folder(root: Path) -> Path:
     return root / APP_FOLDER / "history"
 
 
-def free_path(path: Path) -> Path:
-    """`path` if it is free, otherwise 'name (1).ext', 'name (2).ext', ..."""
-    candidate, n = path, 1
-    while candidate.exists():
-        candidate = path.with_name(f"{path.stem} ({n}){path.suffix}")
-        n += 1
-    return candidate
-
-
 def is_inside(root: Path, path: str) -> bool:
     """Whether `root / path` stays inside `root` ("../x" and "C:/x" do not)."""
     return root in Path(os.path.abspath(root / path)).parents
-
-
-def move_file(src: Path, dest: Path) -> None:
-    """Move a file. If it is locked, fail without leaving a copy at `dest`.
-
-    (shutil.move alone would copy the locked file, then fail to delete the original.)
-    """
-    try:
-        os.rename(src, dest)
-    except OSError as exc:
-        if exc.errno != errno.EXDEV:  # EXDEV: `dest` is on another drive, so it must be copied
-            raise
-        shutil.move(str(src), str(dest))
-
-
-def missing_folders(folder: Path) -> list[Path]:
-    """`folder` and its parents that do not exist yet, outermost first."""
-    missing = []
-    while not folder.exists():
-        missing.append(folder)
-        folder = folder.parent
-    return missing[::-1]
-
-
-def make_folders(folder: Path) -> list[Path]:
-    """Create `folder` (and parents); return the ones that did not exist before."""
-    created = missing_folders(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    return created
 
 
 def hide_folder(folder: Path) -> None:
@@ -95,7 +57,7 @@ class Journal:
     def new(cls, root: Path) -> Journal:
         now = datetime.now()
         return cls(root, history_folder(root) / f"{now:%Y%m%d-%H%M%S-%f}.json",
-                   now.isoformat(sep=" ", timespec="seconds"))
+                   now.isoformat(sep=" ", timespec="seconds"), finished=False)
 
     @classmethod
     def load(cls, file: Path, root: Path) -> Journal:
@@ -128,6 +90,18 @@ class Journal:
             fh.flush()
             os.fsync(fh.fileno())  # make sure it is really on the disk, not only in memory
         os.replace(temporary, self.file)
+
+    def finish(self, moves: list[tuple[Path, Path]], created_folders: list[Path]) -> None:
+        """The run is complete: replace the planned moves by what really happened."""
+        self.moves, self.created_folders, self.finished = [], [], True
+        for src, dest in moves:
+            self.record_move(src, dest)
+        self.record_folders(created_folders)
+        if self.moves:
+            self.save()
+            delete_old_runs(self.root)
+        else:
+            self.delete()
 
     def delete(self) -> None:
         """Remove the journal of a run that moved nothing."""

@@ -10,16 +10,12 @@ Only files that survive all three are duplicates.
 from __future__ import annotations
 
 import hashlib
-import os
 from collections import defaultdict
 from pathlib import Path
 
+from .files import path_key
+
 PARTIAL_BYTES = 64 * 1024
-
-
-def path_key(path: Path) -> str:
-    """A comparable form of a path (Windows paths are case-insensitive)."""
-    return os.path.normcase(os.path.abspath(path))
 
 
 class Hasher:

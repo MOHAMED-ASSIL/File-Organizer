@@ -12,7 +12,7 @@ from helpers import EXE, PDF, PNG, PRIVATE_KEY, TempFolder, jpeg_with_date
 from file_organizer import Options, Organizer, undo
 from file_organizer import organizer as organizer_module
 from file_organizer.duplicates import Hasher
-from file_organizer.organizer import is_cloud_only, unsafe_folder_reason
+from file_organizer.safety import is_cloud_only, unsafe_folder_reason
 
 
 def organize(root, options=None):
@@ -152,6 +152,12 @@ class SubFolders(TempFolder):
         self.assertEqual(len(plan.protected), 1)
 
 
+    @unittest.skipUnless(sys.platform == "win32", "hidden attribute is Windows only")
+    def test_hidden_folders_are_left_alone(self):
+        self.make("private/a.pdf", PDF)
+        ctypes.windll.kernel32.SetFileAttributesW(str(self.root / "private"), 0x2)
+        self.assertEqual(Organizer().plan(self.root, Options(recursive=True)).actions, [])
+
     def test_apps_are_left_alone(self):
         self.make("Player/player.exe", EXE)
         self.make("Player/core.dll", EXE + b"2")
@@ -161,7 +167,7 @@ class SubFolders(TempFolder):
         plan = Organizer().plan(self.root, Options(recursive=True))
         self.assertEqual([a.src.name for a in plan.actions], ["setup.exe"])
         self.assertEqual({(path.name, why) for path, why in plan.protected},
-                         {("Player", "protected: app"), ("Tool.app", "protected: app")})
+                         {("Player", "app"), ("Tool.app", "app")})
 
     def test_saved_web_pages_are_left_alone(self):
         self.make("news.html", b"<html>")

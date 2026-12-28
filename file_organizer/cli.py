@@ -25,7 +25,8 @@ from pathlib import Path
 from . import __version__
 from .config import Config, create_settings_file
 from .history import list_runs, undo
-from .organizer import Options, Organizer, Plan, unsafe_folder_reason
+from .organizer import Options, Organizer, Plan
+from .safety import unsafe_folder_reason
 
 WATCH_WAIT = 10  # seconds a file must stay unchanged before watch mode moves it
 
@@ -71,7 +72,7 @@ def show_plan(plan: Plan, details: bool) -> None:
     if plan.protected:
         print(color(f"\n  Protected, left in place ({len(plan.protected)}):", "36"))
         for path, why in plan.protected:
-            print(color(f"    {rel(path, plan.root)}  ({why.removeprefix('protected: ')})", "36"))
+            print(color(f"    {rel(path, plan.root)}  ({why})", "36"))
     if not plan.actions:
         print(color("\n  Nothing to organize: this folder is already tidy.", "32"))
         return
@@ -95,9 +96,9 @@ def show_plan(plan: Plan, details: bool) -> None:
         for a in plan.actions:
             note = "" if a.reason.startswith("extension") else color(f"  ({a.reason})", "90")
             print(f"    {rel(a.src, plan.root)}  ->  {rel(a.dest, plan.root)}{note}")
-    other_skips = len(plan.skipped) - len(plan.protected)
-    if other_skips:
-        print(color(f"\n  {other_skips} file(s) skipped (hidden, in use, unfinished downloads...).", "90"))
+    if plan.skipped:
+        print(color(f"\n  {len(plan.skipped)} file(s) skipped (hidden, in use, unfinished downloads...).",
+                    "90"))
 
 
 # ---- commands --------------------------------------------------------------------------------
