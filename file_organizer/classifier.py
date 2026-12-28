@@ -55,6 +55,8 @@ DECOY_EXTENSIONS = {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "
                     "png", "gif", "mp3", "mp4", "avi", "mov", "zip", "rar"}
 RUNNABLE_EXTENSIONS = {"exe", "scr", "com", "pif", "bat", "cmd", "vbs", "js", "jar", "msi",
                        "ps1", "lnk", "hta", "cpl"}
+# Shortcuts stay where they are: people click them there (e.g. on the Desktop).
+SHORTCUT_EXTENSIONS = {"lnk", "url", "webloc", "desktop"}
 # Invisible characters that reverse text: "invoice\u202efdp.exe" is displayed "invoiceexe.pdf".
 DIRECTION_TRICKS = set("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u200f")
 
@@ -175,6 +177,8 @@ class Classifier:
         category = self.folder_for_extension.get(ext)
         if category:
             reason = f"extension .{ext}"
+        elif ext in SHORTCUT_EXTENSIONS:
+            return Result("", "shortcut", "protected")
         else:
             if content_type == ".zip":
                 content_type = detect_zip_type(path)

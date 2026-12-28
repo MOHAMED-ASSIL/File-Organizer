@@ -28,7 +28,7 @@ every run can be undone.
   - software projects (folders with `.git`, `package.json`, ...)
   - apps (a program with its `.dll` files, or a macOS `.app`)
   - saved web pages (`page.html` with its `page_files` folder)
-  - hidden files and unfinished downloads
+  - shortcuts, hidden files and unfinished downloads
 - **Sorts by date (optional)** into `Year/Month` folders, using the date a photo was *taken*.
 - **Includes sub-folders (optional)** and removes the folders left empty.
 - **Watch mode** organizes new files as they arrive.

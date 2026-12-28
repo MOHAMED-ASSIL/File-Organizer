@@ -35,7 +35,7 @@ CATEGORIES: dict[str, list[str]] = {
     "Archives": ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "iso", "img"],
     "Programs": ["exe", "msi", "apk", "deb", "rpm", "dmg", "pkg", "appimage", "jar"],
     "Code": ["py", "js", "ts", "java", "c", "cpp", "h", "cs", "go", "rs", "php", "rb", "swift",
-             "kt", "html", "css", "sh", "bat", "ps1", "sql", "ipynb", "json", "xml", "yaml", "yml"],
+             "kt", "html", "css", "sh", "bat", "ps1", "sql", "ipynb", "json", "xml", "yaml", "yml", "ini"],
 }
 
 # Files that are never moved: private keys, certificates, password vaults, secrets.
