@@ -26,9 +26,10 @@ from .metadata import date_taken, file_date
 SYSTEM_FILES = {"desktop.ini", "thumbs.db", ".ds_store"}
 UNFINISHED_DOWNLOADS = {".crdownload", ".part", ".partial", ".download", ".tmp", ".temp", ".!ut"}
 # A folder containing one of these is a software project: moving its files would break it.
-PROJECT_MARKERS = {".git", ".svn", "package.json", "pyproject.toml", "setup.py", "requirements.txt",
-                   "cargo.toml", "go.mod", "pom.xml", "build.gradle", "cmakelists.txt", "makefile",
-                   "node_modules", ".vscode", ".idea", "venv", ".venv"}
+PROJECT_FOLDERS = {".git", ".svn", "node_modules", ".vscode", ".idea", "venv", ".venv"}
+PROJECT_MARKERS = PROJECT_FOLDERS | {"package.json", "pyproject.toml", "setup.py", "requirements.txt",
+                                     "cargo.toml", "go.mod", "pom.xml", "build.gradle",
+                                     "cmakelists.txt", "makefile"}
 # Browsers save a page as "name.html" plus a folder "name_files" (translated in other languages).
 SAVED_PAGE_FOLDERS = ("_files", "_fichiers", "-dateien", "_archivos", "_arquivos", "_file")
 # Windows marks OneDrive "online-only" files with these attributes; reading them downloads them.
@@ -138,7 +139,7 @@ def unsafe_folder_reason(folder: Path) -> str | None:
         return "it is the root of a drive"
     if folder == Path.home().resolve():
         return "it is your home folder (choose a sub-folder such as Downloads)"
-    if is_project(folder):
+    if not PROJECT_FOLDERS.isdisjoint(names_in(folder)):  # a lone "package.json" may be a download
         return "it is a software project"
     if Path(tempfile.gettempdir()).resolve() in folder.parents:
         return None
