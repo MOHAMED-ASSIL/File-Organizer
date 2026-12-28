@@ -1,3 +1,4 @@
+import ctypes
 import os
 import sys
 import time
@@ -10,6 +11,7 @@ from helpers import EXE, PDF, PNG, PRIVATE_KEY, TempFolder, jpeg_with_date
 
 from file_organizer import Options, Organizer, undo
 from file_organizer import organizer as organizer_module
+from file_organizer.duplicates import Hasher
 from file_organizer.organizer import is_cloud_only, unsafe_folder_reason
 
 
@@ -160,6 +162,22 @@ class Safety(TempFolder):
                 mock.patch("file_organizer.classifier.read_header", side_effect=AssertionError("read!")):
             plan = Organizer().plan(self.root)
         self.assertEqual(plan.count("duplicate"), 0)  # not read, so not compared
+
+    @unittest.skipUnless(sys.platform == "win32", "online-only files are marked this way on Windows")
+    def test_organized_cloud_only_files_are_not_read(self):
+        online = self.make("Images/photo.jpg", b"same")
+        ctypes.windll.kernel32.SetFileAttributesW(str(online), 0x1000)  # FILE_ATTRIBUTE_OFFLINE
+        self.make("photo.jpg", b"same")
+        self.make("other.jpg", b"four")
+        real_hash, read = Hasher.hash, []
+
+        def record(hasher, path, whole_file):
+            read.append(path)
+            return real_hash(hasher, path, whole_file)
+        with mock.patch.object(Hasher, "hash", record):
+            organize(self.root)
+        self.assertNotIn(online, read)
+        self.assertEqual(self.files(), ["Images/other.jpg", "Images/photo (1).jpg", "Images/photo.jpg"])
 
     def test_risky_folders(self):
         self.assertIn("root of a drive", unsafe_folder_reason(Path(self.root.anchor)))

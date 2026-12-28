@@ -12,6 +12,8 @@ All notable changes to this project are listed here.
   it as "interrupted".
 - Faster: files that are already organized are only read when a new file has the same size. Watch
   mode no longer re-reads them on every check.
+- Fixed: organized files that are online-only (OneDrive) are no longer read, which could download
+  them. They are therefore not compared when looking for duplicates.
 
 ## 1.0.0
 
