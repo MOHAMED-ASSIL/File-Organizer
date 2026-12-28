@@ -99,9 +99,13 @@ class Journal:
 
     @classmethod
     def load(cls, file: Path, root: Path) -> Journal:
+        """Read a journal. Raises ValueError, KeyError or TypeError if the file is damaged."""
         data = json.loads(file.read_text(encoding="utf-8"))
-        return cls(root, file, data["date"], data["moves"], data["created_folders"], data["undone"],
-                   data.get("finished", True))  # not in journals written by 1.0.0
+        return cls(root, file, str(data["date"]),
+                   moves=[{"from": str(move["from"]), "to": str(move["to"])} for move in data["moves"]],
+                   created_folders=[str(folder) for folder in data["created_folders"]],
+                   undone=data["undone"],
+                   finished=data.get("finished", True))  # not in journals written by 1.0.0
 
     def relative(self, path: Path) -> str:
         return Path(os.path.relpath(path, self.root)).as_posix()
@@ -134,10 +138,10 @@ class Journal:
 
 
 def list_runs(root: Path) -> list[Journal]:
-    """All runs in `root`, newest first."""
+    """All runs in `root`, newest first. Damaged journals are left out."""
     runs = []
     for file in sorted(history_folder(root).glob("*.json"), reverse=True):
-        with contextlib.suppress(OSError, ValueError, KeyError):
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
             runs.append(Journal.load(file, root))
     return runs
 

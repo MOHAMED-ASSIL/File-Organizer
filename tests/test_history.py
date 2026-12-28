@@ -107,6 +107,18 @@ class Undo(TempFolder):
             run.save()
         self.assertFalse(list_runs(self.root)[0].undone)
 
+    def test_damaged_journals_are_ignored(self):
+        self.make("a.pdf", PDF)
+        good = organize(self.root).run_id
+        history = list_runs(self.root)[0].file.parent
+        run = {"date": "2026-01-01", "undone": False, "moves": [], "created_folders": []}
+        damaged = ["", "[]", "null", "{}", *(json.dumps(run | change) for change in (
+            {"moves": None}, {"moves": ["a.pdf"]}, {"moves": [{"from": "a.pdf"}]}, {"created_folders": 1}))]
+        for i, text in enumerate(damaged):
+            (history / f"99990101-{i}.json").write_text(text, encoding="utf-8")
+        self.assertEqual([run.run_id for run in list_runs(self.root)], [good])
+        self.assertEqual(undo(self.root).restored, 1)
+
     def test_journals_from_version_1_0_0_still_work(self):
         self.make("a.pdf", PDF)
         organize(self.root)
