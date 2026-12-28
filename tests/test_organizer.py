@@ -60,7 +60,7 @@ class Basics(TempFolder):
         self.make("b.png", PNG)
         organizer = Organizer()
         plan = organizer.plan(self.root)
-        real_move = organizer_module.shutil.move
+        real_move = organizer_module.move_file
         calls = []
 
         def move_then_stop(src, dest):
@@ -68,7 +68,7 @@ class Basics(TempFolder):
                 raise KeyboardInterrupt  # like pressing Ctrl+C during the second move
             calls.append(src)
             return real_move(src, dest)
-        with mock.patch.object(organizer_module.shutil, "move", side_effect=move_then_stop), \
+        with mock.patch.object(organizer_module, "move_file", side_effect=move_then_stop), \
                 self.assertRaises(KeyboardInterrupt):
             organizer.execute(plan)
         undo(self.root)
@@ -82,6 +82,7 @@ class Basics(TempFolder):
             _, result = organize(self.root)
         self.assertEqual((len(result.moved), len(result.errors)), (1, 1))
         self.assertIn("open in another program", result.errors[0][1])
+        self.assertEqual(self.files(), ["Documents/PDF/a.pdf", "b.pdf"])  # no stray copy of b.pdf
 
 
 class Duplicates(TempFolder):

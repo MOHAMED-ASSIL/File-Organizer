@@ -7,6 +7,7 @@ move (from -> to) and every folder it created. Undo replays the moves backwards.
 from __future__ import annotations
 
 import contextlib
+import errno
 import json
 import os
 import shutil
@@ -30,6 +31,19 @@ def free_path(path: Path) -> Path:
         candidate = path.with_name(f"{path.stem} ({n}){path.suffix}")
         n += 1
     return candidate
+
+
+def move_file(src: Path, dest: Path) -> None:
+    """Move a file. If it is locked, fail without leaving a copy at `dest`.
+
+    (shutil.move alone would copy the locked file, then fail to delete the original.)
+    """
+    try:
+        os.rename(src, dest)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:  # EXDEV: `dest` is on another drive, so it must be copied
+            raise
+        shutil.move(str(src), str(dest))
 
 
 def make_folders(folder: Path) -> list[Path]:
@@ -127,6 +141,7 @@ def undo(root: Path, run_id: str | None = None) -> UndoResult:
     if run is None:
         return result
 
+    failed = []  # moves to try again next time, e.g. the file is open in another program
     for move in reversed(run.moves):
         moved_to, original = root / move["to"], root / move["from"]
         if not moved_to.exists():
@@ -135,16 +150,20 @@ def undo(root: Path, run_id: str | None = None) -> UndoResult:
         try:
             target = free_path(original)
             make_folders(target.parent)
-            shutil.move(str(moved_to), str(target))
+            move_file(moved_to, target)
             result.restored += 1
         except OSError as exc:
-            result.errors.append(f"{move['to']}: {exc.strerror or exc}")
+            result.errors.append(f"{move['to']}: {exc.strerror or exc} (undo again to retry)")
+            failed.append(move)
 
     # Remove the folders this run created, deepest first, if they are empty again.
     for folder in sorted(run.created_folders, key=lambda f: f.count("/"), reverse=True):
         with contextlib.suppress(OSError):
             (root / folder).rmdir()
 
-    run.undone = True
+    if failed:
+        run.moves = failed[::-1]  # back to the original order
+    else:
+        run.undone = True
     run.save()
     return result

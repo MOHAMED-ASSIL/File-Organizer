@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here.
 
+## Unreleased
+
+- Fixed: when a file could not be put back (for example, because it was open), undo can now be
+  run again to finish the job.
+- Fixed: a file that is open in another program no longer leaves an extra copy behind when it
+  cannot be moved.
+
 ## 1.0.0
 
 First release.

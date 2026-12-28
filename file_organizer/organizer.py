@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import sys
 import tempfile
 import time
@@ -20,7 +19,7 @@ from pathlib import Path
 from .classifier import Classifier, Result
 from .config import DUPLICATES, Config
 from .duplicates import Hasher, find_duplicates, path_key
-from .history import APP_FOLDER, Journal, delete_old_runs, make_folders
+from .history import APP_FOLDER, Journal, delete_old_runs, make_folders, move_file
 from .metadata import date_taken, file_date
 
 SYSTEM_FILES = {"desktop.ini", "thumbs.db", ".ds_store"}
@@ -268,7 +267,7 @@ class Organizer:
                 try:
                     dest = self._free_destination(action.dest, set())  # in case a file appeared meanwhile
                     journal.record_folders(make_folders(dest.parent))
-                    shutil.move(str(action.src), str(dest))
+                    move_file(action.src, dest)
                     journal.record_move(action.src, dest)
                     action.dest = dest
                     result.moved.append(action)
