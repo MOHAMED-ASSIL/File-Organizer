@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import sys
@@ -226,17 +227,23 @@ class Organizer:
     def _find_duplicates(self, root: Path, candidates, hasher: Hasher) -> dict[str, Path]:
         """{duplicate file: original}. Files already organized count as originals.
         Suspicious and online-only files are left out (suspicious must stay quarantined)."""
-        files = [path for path, _, result, cloud_only in candidates
-                 if result.kind == "move" and not cloud_only]
-        new = {path_key(p) for p in files}
+        new_files = {path: st.st_size for path, st, result, cloud_only in candidates
+                     if result.kind == "move" and not cloud_only}
+        if not new_files:
+            return {}
+        new = {path_key(p) for p in new_files}
+        sizes = set(new_files.values())  # an organized file of any other size cannot be a match
         organized = []
         managed = self.config.managed_folders()
         for top in root.iterdir():  # real folder names: Linux treats "Images" and "images" as different
             if top.is_dir() and top.name.lower() in managed:
                 for folder, _, names in os.walk(top):
-                    organized += [Path(folder) / n for n in names]
+                    for path in (Path(folder) / n for n in names):
+                        with contextlib.suppress(OSError):  # unreadable file: skip it
+                            if path.stat().st_size in sizes:
+                                organized.append(path)
         duplicate_of = {}
-        for group in find_duplicates(files + organized, hasher):
+        for group in find_duplicates([*new_files, *organized], hasher):
             already_organized = [p for p in group if path_key(p) not in new]
             if already_organized:
                 original = already_organized[0]
