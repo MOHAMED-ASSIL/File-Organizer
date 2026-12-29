@@ -100,6 +100,24 @@ class Duplicates(TempFolder):
         organize(self.root)
         self.assertIn("Duplicates/cat-again.png", self.files())
 
+    def test_old_duplicate_is_not_a_kept_original_on_reimport(self):
+        self.make("Duplicates/photo (1).jpg", b"same")
+        self.make("photo.jpg", b"same")
+        plan = Organizer().plan(self.root)
+        self.assertEqual(plan.count("duplicate"), 0)
+        Organizer().execute(plan)
+        self.assertEqual(self.files(), ["Duplicates/photo (1).jpg", "Images/photo.jpg"])
+
+    def test_reimport_keeps_one_of_several_incoming_copies(self):
+        self.make("Duplicates/old.png", PNG)
+        self.make("cat.png", PNG)
+        self.make("cat (1).png", PNG)
+        organize(self.root)
+        self.assertEqual(self.files(), ["Duplicates/cat (1).png", "Duplicates/old.png", "Images/cat.png"])
+        self.make("again.png", PNG)
+        organize(self.root)
+        self.assertIn("Duplicates/again.png", self.files())
+
     def test_organized_files_are_only_read_when_needed(self):
         self.make("Videos/a.mp4", b"same size 1")
         self.make("Videos/b.mp4", b"same size 2")

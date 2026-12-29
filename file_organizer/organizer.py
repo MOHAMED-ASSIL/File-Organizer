@@ -197,7 +197,8 @@ class Organizer:
         new = {path_key(p) for p in new_files}
         sizes = set(new_files.values())  # an organized file of any other size cannot be a match
         organized = []
-        managed = self.config.managed_folders()
+        # A copy in Duplicates is not proof that a kept original still exists.
+        managed = self.config.managed_folders() - {DUPLICATES.lower()}
         for top in root.iterdir():  # real folder names: Linux treats "Images" and "images" as different
             if top.is_dir() and top.name.lower() in managed:
                 for folder, _, names in os.walk(top):
