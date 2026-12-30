@@ -79,6 +79,13 @@ class Commands(TempFolder):
         run("o", str(self.root), "-y")
         self.assertEqual(self.files(), ["Papers/a.pdf"])
 
+    def test_settings_file_with_bom(self):  # an invisible mark some Windows editors add
+        settings_path().parent.mkdir(parents=True)
+        settings_path().write_text('{"categories": {"Papers": ["pdf"]}}', encoding="utf-8-sig")
+        self.make("a.pdf", PDF)
+        run("o", str(self.root), "-y")
+        self.assertEqual(self.files(), ["Papers/a.pdf"])
+
     def test_no_command_shows_help(self):
         code, out = run()
         self.assertEqual(code, 0)

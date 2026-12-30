@@ -111,6 +111,13 @@ class Classify(TempFolder):
         self.assertEqual(classifier.classify(self.make("a.secret")).kind, "protected")
         self.assertEqual(classifier.classify(self.make("logo.fig")).category, "Design")
 
+    def test_user_settings_accept_a_single_text(self):  # "*.bak" instead of ["*.bak"]
+        config = Config()
+        config.add({"ignore": "*.bak", "protect": "*.secret",
+                    "rules": [{"pattern": "trip", "category": "Trips", "applies_to": "Images"}]})
+        self.assertEqual((config.ignore, config.protect[-1]), (["*.bak"], "*.secret"))
+        self.assertEqual(Classifier(config).classify(self.make("trip.png", PNG)).category, "Trips")
+
     def test_user_category_takes_over_an_extension(self):
         config = Config()
         config.add({"categories": {"Papers": [".PDF"]}})

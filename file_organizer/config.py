@@ -116,6 +116,11 @@ def clean_folder_name(name: str) -> str:
     return "/".join(parts)
 
 
+def as_list(value: str | list) -> list[str]:
+    """Lets people write "*.bak" instead of ["*.bak"] in their settings."""
+    return [value] if isinstance(value, str) else [str(v) for v in value]
+
+
 @dataclass
 class Config:
     categories: dict[str, list[str]] = field(
@@ -146,7 +151,7 @@ class Config:
         config = cls()
         if path.is_file():
             try:
-                config.add(json.loads(path.read_text(encoding="utf-8")))
+                config.add(json.loads(path.read_text(encoding="utf-8-sig")))  # with or without a BOM
             except KeyError as exc:
                 raise ValueError(f"problem in your settings file {path}:\n"
                                  f"       a rule is missing the key {exc}") from None
@@ -158,17 +163,15 @@ class Config:
         """Merge user settings into these settings."""
         for folder, exts in data.get("categories", {}).items():
             folder = clean_folder_name(folder)
-            if isinstance(exts, str):  # "Design": "fig" is accepted as ["fig"]
-                exts = [exts]
-            exts = [str(e).lower().lstrip(".") for e in exts]
+            exts = [e.lower().lstrip(".") for e in as_list(exts)]
             for existing in self.categories.values():  # an extension belongs to one folder only
                 existing[:] = [e for e in existing if e not in exts]
             self.categories.setdefault(folder, []).extend(exts)
         new_rules = [Rule(r.get("name", r["category"]), r["pattern"], clean_folder_name(r["category"]),
-                          list(r.get("applies_to", []))) for r in data.get("rules", [])]
+                          as_list(r.get("applies_to", []))) for r in data.get("rules", [])]
         self.rules = new_rules + self.rules
-        self.ignore += [str(p) for p in data.get("ignore", [])]
-        self.protect += [str(p) for p in data.get("protect", [])]
+        self.ignore += as_list(data.get("ignore", []))
+        self.protect += as_list(data.get("protect", []))
 
 
 def create_settings_file() -> Path:
