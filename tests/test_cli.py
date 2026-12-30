@@ -69,6 +69,26 @@ class Commands(TempFolder):
         self.assertEqual(self.files(), ["Documents/PDF/a.pdf"])
         self.assertIn("Stopped", out)
 
+    def test_watch_reports_a_locked_file_once(self):
+        self.make("a.pdf", PDF, age=60)
+        with mock.patch("file_organizer.organizer.move_file", side_effect=PermissionError("locked")), \
+                mock.patch.object(cli.time, "sleep", side_effect=[None, KeyboardInterrupt]):  # two checks
+            _, out = run("w", str(self.root))
+        self.assertEqual(out.count("Not moved: a.pdf"), 1)
+
+    def test_watch_interval_must_be_positive(self):
+        for seconds in ("0", "-1"):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), self.assertRaises(SystemExit), \
+                    mock.patch.object(cli.time, "sleep", side_effect=KeyboardInterrupt):
+                run("w", str(self.root), "-i", seconds)
+            self.assertIn("more than 0", err.getvalue())
+
+    def test_mistyped_folder_is_reported(self):
+        for command in ("preview", "undo", "history"):
+            with self.assertRaisesRegex(SystemExit, "not a folder"):
+                run(command, str(self.root / "typo"))
+
     def test_settings_file_is_created_and_used(self):
         code, out = run("settings", "--path-only")
         self.assertTrue(settings_path().exists())

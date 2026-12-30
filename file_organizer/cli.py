@@ -106,8 +106,14 @@ def get_folder(args: argparse.Namespace) -> Path:
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir():
         raise SystemExit(f"error: not a folder: {folder}")
+    return folder
+
+
+def get_safe_folder(args: argparse.Namespace) -> Path:
+    """The folder to organize; stops if that would be risky, unless --force is used."""
+    folder = get_folder(args)
     reason = unsafe_folder_reason(folder)
-    if reason and not getattr(args, "force", False):
+    if reason and not args.force:
         raise SystemExit(f"error: refusing to organize {folder}\n       because {reason}. "
                          "Add --force if you are sure.")
     return folder
@@ -118,16 +124,17 @@ def get_options(args: argparse.Namespace) -> Options:
 
 
 def cmd_preview(args: argparse.Namespace) -> int:
-    folder = get_folder(args)
+    folder = get_safe_folder(args)
     plan = Organizer(Config.load()).plan(folder, get_options(args))
     show_plan(plan, details=True)
     if plan.actions:
-        print(color("\n  Preview only - nothing was moved. Run 'fo organize' to do it.", "33"))
+        print(color("\n  Preview only - nothing was moved. To do it, run 'fo organize' with the same "
+                    "folder and options.", "33"))
     return 0
 
 
 def cmd_organize(args: argparse.Namespace) -> int:
-    folder = get_folder(args)
+    folder = get_safe_folder(args)
     organizer = Organizer(Config.load())
     plan = organizer.plan(folder, get_options(args))
     show_plan(plan, details=False)
@@ -147,7 +154,7 @@ def cmd_organize(args: argparse.Namespace) -> int:
 
 
 def cmd_undo(args: argparse.Namespace) -> int:
-    folder = Path(args.folder).expanduser().resolve()
+    folder = get_folder(args)
     result = undo(folder, args.run)
     if result.run is None:
         print("Nothing to undo.")
@@ -159,7 +166,7 @@ def cmd_undo(args: argparse.Namespace) -> int:
 
 
 def cmd_history(args: argparse.Namespace) -> int:
-    folder = Path(args.folder).expanduser().resolve()
+    folder = get_folder(args)
     runs = list_runs(folder)
     if not runs:
         print("No runs yet in this folder.")
@@ -177,9 +184,10 @@ def cmd_history(args: argparse.Namespace) -> int:
 
 
 def cmd_watch(args: argparse.Namespace) -> int:
-    folder = get_folder(args)
+    folder = get_safe_folder(args)
     organizer = Organizer(Config.load())
     options = replace(get_options(args), min_age=WATCH_WAIT)
+    reported = set()  # files that could not be moved: each one is shown once, not at every check
     print(f"Watching {folder}\nNew files are organized automatically. Press Ctrl+C to stop.")
     try:
         while True:
@@ -188,6 +196,10 @@ def cmd_watch(args: argparse.Namespace) -> int:
                 result = organizer.execute(plan)
                 for action in result.moved:
                     print(f"  {datetime.now():%H:%M:%S}  {action.src.name}  ->  {rel(action.dest, folder)}")
+                for action, message in result.errors:
+                    if action.src not in reported:
+                        print(color(f"  Not moved: {action.src.name} - {message}", "31"))
+                        reported.add(action.src)
             time.sleep(args.interval)
     except KeyboardInterrupt:
         print("\nStopped.")
@@ -211,6 +223,13 @@ def cmd_gui(args: argparse.Namespace) -> int:
 
 
 # ---- argument parser ---------------------------------------------------------------------------
+def seconds(text: str) -> float:
+    value = float(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError("must be more than 0")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="fo", description="File Organizer: sorts a folder by file type, safely, with undo.",
@@ -244,7 +263,7 @@ def build_parser() -> argparse.ArgumentParser:
     command("history", ["h"], "list past runs", cmd_history)
     p = command("watch", ["w"], "keep organizing new files until Ctrl+C", cmd_watch)
     sorting_options(p)
-    p.add_argument("-i", "--interval", type=float, default=5, help="seconds between checks (default 5)")
+    p.add_argument("-i", "--interval", type=seconds, default=5, help="seconds between checks (default 5)")
     p = command("settings", ["s"], "open your settings file", cmd_settings, folder=False)
     p.add_argument("--path-only", action="store_true", help="only print where the file is")
     p = command("gui", [], "open the window", cmd_gui)
