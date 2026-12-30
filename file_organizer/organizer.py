@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .classifier import Classifier, Result
-from .config import DUPLICATES, Config
+from .config import DUPLICATES, SUSPICIOUS, Config
 from .duplicates import Hasher, find_duplicates
 from .files import free_path, make_folders, missing_folders, move_file, path_key
 from .history import APP_FOLDER, Journal
@@ -197,7 +197,8 @@ class Organizer:
         new = {path_key(p) for p in new_files}
         sizes = set(new_files.values())  # an organized file of any other size cannot be a match
         organized = []
-        managed = self.config.managed_folders()
+        # A file in Duplicates or Suspicious is not an original: a new copy must still be sorted.
+        managed = self.config.managed_folders() - {DUPLICATES.lower(), SUSPICIOUS.lower()}
         for top in root.iterdir():  # real folder names: Linux treats "Images" and "images" as different
             if top.is_dir() and top.name.lower() in managed:
                 for folder, _, names in os.walk(top):

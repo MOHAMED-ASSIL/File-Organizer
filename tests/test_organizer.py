@@ -100,6 +100,15 @@ class Duplicates(TempFolder):
         organize(self.root)
         self.assertIn("Duplicates/cat-again.png", self.files())
 
+    def test_files_in_duplicates_or_suspicious_are_not_originals(self):
+        self.make("Duplicates/photo (1).jpg", b"same")
+        self.make("photo.jpg", b"same")
+        self.make("Suspicious/setup.pdf.exe", EXE)
+        self.make("setup.exe", EXE)
+        organize(self.root)
+        self.assertEqual(self.files(), ["Duplicates/photo (1).jpg", "Images/photo.jpg",
+                                        "Programs/setup.exe", "Suspicious/setup.pdf.exe"])
+
     def test_organized_files_are_only_read_when_needed(self):
         self.make("Videos/a.mp4", b"same size 1")
         self.make("Videos/b.mp4", b"same size 2")
