@@ -25,10 +25,12 @@ your runs can be undone (the last 1,000 are remembered).
   goes to `Suspicious` with a warning.
 - **Never moves what it shouldn't:**
   - SSH keys, certificates, password vaults and `.env` files
-  - software projects (folders with `.git`, `package.json`, ...)
+  - software projects in sub-folders (with `.git`, `package.json`, ...)
   - apps (a program with its `.dll` files, or a macOS `.app`)
   - saved web pages (`page.html` with its `page_files` folder)
   - shortcuts, hidden files and unfinished downloads
+- **Refuses risky folders**, such as your home folder, a system folder, an app or a project with
+  `.git`, unless you insist.
 - **Sorts by date (optional)** into `Year/Month` folders, using the date a photo was *taken*.
 - **Includes sub-folders (optional)** and removes the folders left empty.
 - **Watch mode** organizes new files as they arrive.
@@ -80,7 +82,7 @@ Options for `preview`, `organize` and `watch`:
 | `-r`, `--recursive` | Include files inside sub-folders |
 | `-d`, `--by-date` | Add `Year/Month` folders |
 | `-n`, `--no-duplicates` | Don't look for duplicates |
-| `-f`, `--force` | Allow risky folders such as your home folder or a drive root |
+| `-f`, `--force` | Allow risky folders such as your home folder, a drive root or an app |
 
 `organize` also accepts `-y` (don't ask), and `watch` accepts `-i <seconds>` (time between checks, 5 by
 default).
@@ -106,7 +108,7 @@ Example:
     setup.exe  ->  Programs/setup.exe
     ...
 
-  Preview only - nothing was moved. Run 'fo organize' to do it.
+  Preview only - nothing was moved. To do it, run 'fo organize' with the same folder and options.
 ```
 
 ## Desktop window
@@ -194,6 +196,8 @@ antivirus checks.
 
 ## Limitations
 
+- If the folder you choose contains a file such as `package.json` but no `.git`, it is sorted
+  normally, because that file may just be a download.
 - It sorts by file **type** and **name**, not by what a document is about.
 - The suspicious-file check catches common tricks. It is not an antivirus.
 - Windows apps are recognised by `.dll` files next to the program. In sub-folder mode, the files of any

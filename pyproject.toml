@@ -13,6 +13,10 @@ authors = [{ name = "MOHAMED-ASSIL" }]
 requires-python = ">=3.10"
 dependencies = []
 
+[project.urls]
+Repository = "https://github.com/MOHAMED-ASSIL/File-Organizer"
+Changelog = "https://github.com/MOHAMED-ASSIL/File-Organizer/blob/main/CHANGELOG.md"
+
 [project.scripts]
 fo = "file_organizer.cli:main"              # short command:  fo preview
 file-organizer = "file_organizer.cli:main"  # long name, same program
