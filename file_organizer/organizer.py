@@ -188,7 +188,8 @@ class Organizer:
         return plan
 
     def _find_duplicates(self, root: Path, candidates, hasher: Hasher) -> dict[str, Path]:
-        """{duplicate file: original}. Files already organized count as originals.
+        """{duplicate file: original}. Files already organized count as originals, except those in
+        Duplicates and Suspicious: a new copy of them must still be sorted.
         Suspicious and online-only files are left out (suspicious must stay quarantined)."""
         new_files = {path: st.st_size for path, st, result, cloud_only in candidates
                      if result.kind == "move" and not cloud_only}
@@ -197,7 +198,6 @@ class Organizer:
         new = {path_key(p) for p in new_files}
         sizes = set(new_files.values())  # an organized file of any other size cannot be a match
         organized = []
-        # A file in Duplicates or Suspicious is not an original: a new copy must still be sorted.
         managed = self.config.managed_folders() - {DUPLICATES.lower(), SUSPICIOUS.lower()}
         for top in root.iterdir():  # real folder names: Linux treats "Images" and "images" as different
             if top.is_dir() and top.name.lower() in managed:

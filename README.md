@@ -73,7 +73,7 @@ fo u        # undo the last run
 | `fo settings` | `fo s` | Open your settings file. |
 | `fo gui [folder]` | | Open the window. |
 
-`[folder]` is optional and defaults to the current folder.
+`[folder]` is optional and defaults to the current folder (`fo gui` starts with Downloads).
 
 Options for `preview`, `organize` and `watch`:
 
@@ -87,8 +87,8 @@ Options for `preview`, `organize` and `watch`:
 `organize` also accepts `-y` (don't ask), and `watch` accepts `-i <seconds>` (time between checks, 5 by
 default).
 
-Files that are open in another program may be locked. They stay where they are, and `organize` and
-`undo` list them. Close the file and run the command again to finish.
+Files that are open in another program may be locked. They stay where they are, and `organize`,
+`watch` and `undo` list them. Close the file and run the command again to finish.
 
 Example:
 

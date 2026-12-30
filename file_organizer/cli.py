@@ -9,6 +9,7 @@
     fo gui      [folder]        open the window
 
 The folder defaults to the current folder, so `cd Downloads` then `fo p` works.
+(The window starts with Downloads instead.)
 """
 
 from __future__ import annotations
