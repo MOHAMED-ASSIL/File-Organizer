@@ -225,11 +225,19 @@ class Safety(TempFolder):
 
     def test_risky_folders(self):
         self.assertIn("root of a drive", unsafe_folder_reason(Path(self.root.anchor)))
+        self.assertIn("your home folder", unsafe_folder_reason(Path.home()))
+        self.assertIsNotNone(unsafe_folder_reason(Path.home().parent))  # e.g. C:/Users
         self.assertIsNone(unsafe_folder_reason(self.root))
         self.make("package.json", b"{}")
         self.assertIsNone(unsafe_folder_reason(self.root))  # may simply be a download
         (self.root / ".git").mkdir()
         self.assertIn("software project", unsafe_folder_reason(self.root))
+
+    def test_app_folder_is_risky(self):
+        self.make("player.exe", EXE)
+        self.assertIsNone(unsafe_folder_reason(self.root))  # may simply be an installer
+        self.make("core.dll", EXE)
+        self.assertIn("app", unsafe_folder_reason(self.root))
 
 
 if __name__ == "__main__":

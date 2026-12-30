@@ -80,10 +80,15 @@ def unsafe_folder_reason(folder: Path) -> str | None:
     folder = folder.resolve()
     if folder.parent == folder:
         return "it is the root of a drive"
-    if folder == Path.home().resolve():
+    home = Path.home().resolve()
+    if folder == home:
         return "it is your home folder (choose a sub-folder such as Downloads)"
+    if folder in home.parents:
+        return "it contains your home folder"
     if not PROJECT_FOLDERS.isdisjoint(names_in(folder)):  # a lone "package.json" may be a download
         return "it is a software project"
+    if is_app(folder):
+        return "it contains an app (a program with its .dll files)"
     if Path(tempfile.gettempdir()).resolve() in folder.parents:
         return None
     if sys.platform == "win32":
