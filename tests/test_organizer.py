@@ -54,6 +54,12 @@ class Basics(TempFolder):
         organize(self.root)
         self.assertEqual(self.files(), ["Documents/PDF/report (1).pdf", "Documents/PDF/report.pdf"])
 
+    def test_numbered_name_keeps_tar_gz_together(self):
+        self.make("Archives/backup.tar.gz", b"old")
+        self.make("backup.tar.gz", b"new")
+        organize(self.root)
+        self.assertEqual(self.files(), ["Archives/backup (1).tar.gz", "Archives/backup.tar.gz"])
+
     def test_recently_changed_files_wait(self):
         self.make("fresh.txt")
         self.assertEqual(Organizer().plan(self.root, Options(min_age=60)).actions, [])

@@ -14,6 +14,7 @@ from unittest import mock
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 PDF = b"%PDF-1.7\n" + b"x" * 64
 EXE = b"MZ" + b"\x90\x00" * 40          # looks like a Windows program
+LINUX_PROGRAM = b"\x7fELF" + b"\x00" * 60
 MAC_PROGRAM = b"\xcf\xfa\xed\xfe" + b"\x00" * 60
 PRIVATE_KEY = b"-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----\n"
 

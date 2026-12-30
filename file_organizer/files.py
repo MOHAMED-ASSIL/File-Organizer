@@ -19,9 +19,12 @@ def free_path(path: Path, taken: set[str] | None = None) -> Path:
     `taken` holds the places already promised to other files; the result is added to it.
     """
     taken = set() if taken is None else taken
+    stem, ext = path.stem, path.suffix
+    if stem.lower().endswith(".tar"):  # keep "backup.tar.gz" readable: "backup (1).tar.gz"
+        stem, ext = stem[:-4], stem[-4:] + ext
     candidate, n = path, 1
     while candidate.exists() or path_key(candidate) in taken:
-        candidate = path.with_name(f"{path.stem} ({n}){path.suffix}")
+        candidate = path.with_name(f"{stem} ({n}){ext}")
         n += 1
     taken.add(path_key(candidate))
     return candidate

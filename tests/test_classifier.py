@@ -3,7 +3,7 @@ import zipfile
 import zlib
 from unittest import mock
 
-from helpers import EXE, MAC_PROGRAM, PDF, PNG, PRIVATE_KEY, TempFolder, word_file
+from helpers import EXE, LINUX_PROGRAM, MAC_PROGRAM, PDF, PNG, PRIVATE_KEY, TempFolder, word_file
 
 from file_organizer import Config
 from file_organizer.classifier import Classifier, detect_type
@@ -89,6 +89,8 @@ class Classify(TempFolder):
         self.assertEqual(self.check("setup.exe", EXE).category, "Programs")
         self.assertEqual(self.check("notes.txt", b"MZ is a band").kind, "move")
         self.assertEqual(self.check("slides.ppt.pdf", PDF).kind, "move")
+        for name in ("libfoo.so.1", "tool-1.2.3"):  # ends with a version number
+            self.assertEqual(self.check(name, LINUX_PROGRAM).kind, "move", name)
 
     # ---- name rules ----
     def test_screenshots(self):

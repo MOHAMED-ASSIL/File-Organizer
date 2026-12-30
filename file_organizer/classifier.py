@@ -147,7 +147,8 @@ def security_warning(name: str, ext: str, content_type: str | None) -> str | Non
         return f"double extension .{parts[-2].strip()}.{parts[-1]} (common malware trick)"
     if re.search(r"\s{3,}\.\w{1,5}$", name):
         return "real extension pushed out of view with spaces"
-    if content_type in PROGRAM_TYPES and ext and ext not in PROGRAM_EXTENSIONS:
+    is_version = ext.isdigit()  # "libfoo.so.1" and "tool-1.2.3" are normal names on Linux
+    if content_type in PROGRAM_TYPES and ext and not is_version and ext not in PROGRAM_EXTENSIONS:
         return f"a program disguised as .{ext}"
     return None
 
