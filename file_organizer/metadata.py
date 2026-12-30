@@ -18,7 +18,7 @@ DATE_TAGS = (0x9003, 0x0132)  # DateTimeOriginal (when taken), DateTime (last ed
 def file_date(st: os.stat_result) -> datetime:
     """The earlier of the file's 'modified' and 'created' dates."""
     created = getattr(st, "st_birthtime", None) or st.st_mtime
-    return datetime.fromtimestamp(min(st.st_mtime, created))
+    return datetime.fromtimestamp(max(0, min(st.st_mtime, created)))  # Windows fails before 1970
 
 
 def date_taken(path: Path) -> datetime | None:

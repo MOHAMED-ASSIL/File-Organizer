@@ -113,7 +113,7 @@ def detect_zip_type(path: Path) -> str:
         with zipfile.ZipFile(path) as zf:
             names = zf.namelist()
             mimetype = zf.read("mimetype").decode("ascii", "ignore") if "mimetype" in names else ""
-    except (zipfile.BadZipFile, OSError, KeyError, ValueError):
+    except Exception:  # damaged or password-protected: zipfile raises many kinds of errors
         return ".zip"
     for prefix, ext in (("word/", ".docx"), ("xl/", ".xlsx"), ("ppt/", ".pptx")):
         if any(n.startswith(prefix) for n in names):

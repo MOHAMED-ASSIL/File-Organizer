@@ -1,5 +1,7 @@
 import unittest
 import zipfile
+import zlib
+from unittest import mock
 
 from helpers import EXE, MAC_PROGRAM, PDF, PNG, PRIVATE_KEY, TempFolder, word_file
 
@@ -31,6 +33,14 @@ class Classify(TempFolder):
     def test_word_file_without_extension(self):
         self.assertEqual(self.classifier.classify(word_file(self.root / "download")).category,
                          "Documents/Word")
+
+    def test_unreadable_zip_is_still_an_archive(self):
+        path = self.root / "attachment"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("mimetype", "application/epub+zip")
+        for error in (RuntimeError("password required"), zlib.error("damaged")):
+            with mock.patch("zipfile.ZipFile.read", side_effect=error):
+                self.assertEqual(self.classifier.classify(path).category, "Archives")
 
     def test_shortcuts_stay_in_place(self):
         for name in ("Chrome.lnk", "YouTube.url"):

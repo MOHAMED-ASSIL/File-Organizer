@@ -12,6 +12,7 @@ from helpers import EXE, PDF, PNG, PRIVATE_KEY, TempFolder, jpeg_with_date
 from file_organizer import Options, Organizer, undo
 from file_organizer import organizer as organizer_module
 from file_organizer.duplicates import Hasher
+from file_organizer.metadata import file_date
 from file_organizer.safety import is_cloud_only, unsafe_folder_reason
 
 
@@ -143,6 +144,10 @@ class ByDate(TempFolder):
         os.utime(path, (t, t))
         organize(self.root, Options(by_date=True))
         self.assertEqual(self.files(), ["Documents/Text/2023/07/a.txt"])
+
+    def test_dates_before_1970_do_not_stop_the_run(self):  # Windows cannot convert them
+        old = SimpleNamespace(st_mtime=-400 * 86400)
+        self.assertIn(file_date(old).year, (1969, 1970))  # depends on the time zone
 
 
 class SubFolders(TempFolder):
